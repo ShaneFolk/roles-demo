@@ -1,0 +1,43 @@
+// useState holds the values that change
+// useEffect runs code after the page is drawn
+import { useEffect, useState } from "react";
+
+// The shape of the JSON that /api/public/status sends back
+type Status = {
+    station: string;
+    status: string;
+};
+
+function App() {
+    // null = not loaded yet
+    const [status, setStatus] = useState<Status | null>(null);
+    // holds a message if the call fails
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        fetch("http://localhost:3000/api/public/status")
+            .then((res) => {
+                // fetch only fails on network errors, so check the status code our selves
+                if (!res.ok) throw new Error(`API answered ${res.status}`);
+                return res.json();
+            })
+            .then((data: Status) => setStatus(data))
+            .catch((err: Error) => setError(err.message));
+        // run this once, when the page first appears
+    }, []);
+
+    return (
+        <main>
+            <h1>Carrow Deep</h1>
+            {/* Show exactly one of these three lines */}
+            {error && <p>API error: {error}</p>}
+            {!status && !error && <p>Contacting server...</p>}
+            {status && (
+                <p>
+                    {status.station}: {status.status}
+                </p>
+            )}
+        </main>
+    );
+}
+export default App;
