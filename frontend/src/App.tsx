@@ -1,7 +1,8 @@
 // useState holds the values that change
 // useEffect runs code after the page is drawn
 import { useEffect, useState } from "react";
-
+// useAuth0 gives any component the login state and the login/logout functions
+import { useAuth0 } from "@auth0/auth0-react";
 const API_URL = import.meta.env.VITE_API_URL;
 // The shape of the JSON that /api/public/status sends back
 type Status = {
@@ -14,7 +15,7 @@ function App() {
     const [status, setStatus] = useState<Status | null>(null);
     // holds a message if the call fails
     const [error, setError] = useState<string | null>(null);
-
+    const { isLoading, isAuthenticated, user, loginWithRedirect, logout } = useAuth0();
     useEffect(() => {
         fetch(`${API_URL}/api/public/status`)
             .then((res) => {
@@ -37,6 +38,26 @@ function App() {
                 <p>
                     {status.station}: {status.status}
                 </p>
+            )}
+            {/* While Auth0 checks if we're logged in */}
+            {isLoading && <p>Checking login...</p>}
+
+            {/* Logged out: show the login button */}
+            {!isLoading && !isAuthenticated && (
+                <button onClick={() => loginWithRedirect()}>Log in</button>
+            )}
+
+            {/* Logged in: show who, and a logout button */}
+            {isAuthenticated && (
+                <div>
+                    <p>Logged in as {user?.email}</p>
+                    <button
+                        onClick={() =>
+                            logout({ logoutParams: { returnTo: window.location.origin } })
+                        }>
+                        Log out
+                    </button>
+                </div>
             )}
         </main>
     );
