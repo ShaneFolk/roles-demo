@@ -38,6 +38,16 @@ const checkJwt = auth({ issuerBaseURL, audience });
 // Every /api route defined BELOW this line needs a valid token
 app.use("/api", checkJwt);
 
+// Endpoint #2: Who am I? Any valid token works, no permissions required
+app.get("/api/me", (req,res) =>{
+    // checkJwt verified the token and put the contents into req.auth
+    const payload = req.auth?.payload;
+    res.json({
+        userId: payload?.sub,
+        // ?? [] = if there is no permissions give back an empty list
+        permissions: payload?.permissions ?? [],
+    });
+});
 // Start listening for requests
 app.listen(PORT, () => {
   console.log(`API listening on http://localhost:${PORT}`);
