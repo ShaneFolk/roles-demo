@@ -2,6 +2,7 @@
 // useEffect runs code after the page is drawn
 import { useEffect, useState } from "react";
 
+const API_URL = import.meta.env.VITE_API_URL;
 // The shape of the JSON that /api/public/status sends back
 type Status = {
     station: string;
@@ -15,7 +16,7 @@ function App() {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        fetch("http://localhost:3000/api/public/status")
+        fetch(`${API_URL}/api/public/status`)
             .then((res) => {
                 // fetch only fails on network errors, so check the status code our selves
                 if (!res.ok) throw new Error(`API answered ${res.status}`);
