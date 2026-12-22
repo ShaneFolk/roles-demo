@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 // useAuth0 gives any component the login state and the login/logout functions
 import { useAuth0 } from "@auth0/auth0-react";
+import MyAccess from "./MyAccess";
 const API_URL = import.meta.env.VITE_API_URL;
 // The shape of the JSON that /api/public/status sends back
 type Status = {
@@ -57,7 +58,9 @@ function App() {
                         }>
                         Log out
                     </button>
+                    <MyAccess />
                 </div>
+                
             )}
         </main>
     );
