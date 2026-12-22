@@ -1,42 +1,45 @@
-// useState holds the values that change
-// useEffect runs code after the page is drawn
-import { useEffect, useState } from "react";
-
-// The shape of the JSON that /api/public/status sends back
-type Status = {
-    station: string;
-    status: string;
-};
+// useAuth0 gives any component the login state and the login/logout functions
+import { useAuth0 } from "@auth0/auth0-react";
+import MyAccess from "./MyAccess";
+// NavLink changes pages without reloading the app (and marks the current page);
+// Routes/Route pick which page to show
+import { NavLink, Route, Routes } from "react-router";
+import Home from "./Home";
 
 function App() {
-    // null = not loaded yet
-    const [status, setStatus] = useState<Status | null>(null);
-    // holds a message if the call fails
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        fetch("http://localhost:3000/api/public/status")
-            .then((res) => {
-                // fetch only fails on network errors, so check the status code our selves
-                if (!res.ok) throw new Error(`API answered ${res.status}`);
-                return res.json();
-            })
-            .then((data: Status) => setStatus(data))
-            .catch((err: Error) => setError(err.message));
-        // run this once, when the page first appears
-    }, []);
+    const { isLoading, isAuthenticated, user, loginWithRedirect, logout } = useAuth0();
 
     return (
         <main>
             <h1>Carrow Deep</h1>
-            {/* Show exactly one of these three lines */}
-            {error && <p>API error: {error}</p>}
-            {!status && !error && <p>Contacting server...</p>}
-            {status && (
-                <p>
-                    {status.station}: {status.status}
-                </p>
+            <nav>
+                <NavLink to="/">Home</NavLink> | <NavLink to="/me">My access</NavLink>
+            </nav>
+            {/* While Auth0 checks if we're logged in */}
+            {isLoading && <p>Checking login...</p>}
+
+            {/* Logged out: show the login button */}
+            {!isLoading && !isAuthenticated && (
+                <button onClick={() => loginWithRedirect()}>Log in</button>
             )}
+
+            {/* Logged in: show who, and a logout button */}
+            {isAuthenticated && (
+                <div>
+                    <p>Logged in as {user?.email}</p>
+                    <button
+                        onClick={() =>
+                            logout({ logoutParams: { returnTo: window.location.origin } })
+                        }>
+                        Log out
+                    </button>
+                </div>
+            )}
+            {/* Show the page that matches the current address */}
+            <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/me" element={<MyAccess />} />
+            </Routes>
         </main>
     );
 }

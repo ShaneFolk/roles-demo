@@ -1,22 +1,54 @@
-// Express is the libray used to turn this into a web server
+// Express is the library used to turn this into a web server
 import express from "express";
 // cors adds the headers that tell the browser which other sites may read our responses
 import cors from "cors";
+// Auth0's library that checks access tokens
+import { auth } from "express-oauth2-jwt-bearer";
+
 // App is the server. We attach the routes to it below
 const app = express();
 
+// Read settings from backend/.env once
+const issuerBaseURL = process.env.AUTH0_ISSUER_BASE_URL;
+const audience = process.env.AUTH0_AUDIENCE;
+const frontendOrigin = process.env.FRONTEND_ORIGIN;
+
+// Fail fast: refuse to start if any setting is missing.
+// After this check, TypeScript knows all three are strings (narrowing).
+if (!issuerBaseURL || !audience || !frontendOrigin) {
+  throw new Error("Missing a setting in backend/.env (see .env.example)");
+}
+
 // Only the Vite dev site may call this API from a browser
-app.use(cors({ origin: "http://localhost:5173" }));
-// We set the APi/ backend to run on port 3000. Vite will use port 5173. This will keep from the two conflickting
+app.use(cors({ origin: frontendOrigin }));
+
+// The API runs on port 3000. Vite uses 5173, so the two don't conflict
 const PORT = 3000;
 
-// Endpoint #1: Its public so no token check here
+// Endpoint #1: it's public, so no token check here
 app.get("/api/public/status", (req, res) => {
-    // res.json sends a JS object back as JSON with the right header
-    res.json({ station: "Carrow Deep", status: "systems online" });
+  // res.json sends a JS object back as JSON with the right header
+  res.json({ station: "Carrow Deep", status: "systems online" });
 });
 
-// listening for requests
+// Checks the token: signature (from Auth0's public keys), issuer, audience, expiry.
+// No token or a bad one gets 401.
+const checkJwt = auth({ issuerBaseURL, audience });
+
+// Every /api route defined BELOW this line needs a valid token
+app.use("/api", checkJwt);
+
+// Endpoint #2: Who am I? Any valid token works, no permissions required
+app.get("/api/me", (req,res) =>{
+    // checkJwt verified the token and put the contents into req.auth
+    const payload = req.auth?.payload;
+    res.json({
+        userId: payload?.sub,
+        // ?? [] = if there is no permissions give back an empty list
+        permissions: payload?.permissions ?? [],
+    });
+});
+// Start listening for requests
 app.listen(PORT, () => {
-    console.log(`API listening on http://localhost:${PORT}`);
+  console.log(`API listening on http://localhost:${PORT}`);
 });
