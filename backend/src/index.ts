@@ -4,7 +4,12 @@ import express from "express";
 import cors from "cors";
 // Auth0's library that checks access tokens
 import { auth } from "express-oauth2-jwt-bearer";
-
+// Node's built-in file reader
+import fs from "node:fs";
+// Turns YAML text into a JS object
+import YAML from "yaml";
+// Serves the interactive API docs page
+import swaggerUi from "swagger-ui-express";
 // App is the server. We attach the routes to it below
 const app = express();
 
@@ -30,7 +35,11 @@ app.get("/api/public/status", (req, res) => {
   // res.json sends a JS object back as JSON with the right header
   res.json({ station: "Carrow Deep", status: "systems online" });
 });
+// Load the API description once at startup (the path is relative to backend/)
+const openapiSpec = YAML.parse(fs.readFileSync("openapi.yaml", "utf8"));
 
+// Interactive API docs at /docs. It's outside /api, so no token is needed to read them
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapiSpec));
 // Checks the token: signature (from Auth0's public keys), issuer, audience, expiry.
 // No token or a bad one gets 401.
 const checkJwt = auth({ issuerBaseURL, audience });
