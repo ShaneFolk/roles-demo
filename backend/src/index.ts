@@ -12,7 +12,8 @@ import YAML from "yaml";
 import swaggerUi from "swagger-ui-express";
 // App is the server. We attach the routes to it below
 const app = express();
-
+// Don't announce "x-powered-by: Express" to everyone
+app.disable("x-powered-by");
 // Read settings from backend/.env once
 const issuerBaseURL = process.env.AUTH0_ISSUER_BASE_URL;
 const audience = process.env.AUTH0_AUDIENCE;
