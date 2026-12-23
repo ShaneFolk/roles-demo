@@ -72,8 +72,17 @@ app.get("/api/entries", requirePermission("read:entries"), (req, res) => {
     }
     res.json(entries);
 });
-
-
+// Endpoint #4: one log entry by its id, example: /api/entries/3
+app.get("/api/entries/:id", requirePermission("read:entries"), (req, res) => {
+    // id will arive as text
+    const id = Number(req.params.id);
+    const entry = entries.find((e) => e.id === id);
+    if (!entry) {
+        res.status(404).json({ error: "not_found" });
+        return;
+    }
+    res.json(entry);
+});
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
