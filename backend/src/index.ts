@@ -12,6 +12,8 @@ import fs from "node:fs";
 import YAML from "yaml";
 // Serves the interactive API docs page
 import swaggerUi from "swagger-ui-express";
+import { requirePermission } from "./requirePermission.js";
+import { entries } from "./seed.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -24,7 +26,7 @@ const frontendOrigin = process.env.FRONTEND_ORIGIN;
 // Fail fast: refuse to start if any setting is missing.
 // After this check, TypeScript knows all three are strings (narrowing).
 if (!issuerBaseURL || !audience || !frontendOrigin) {
-  throw new Error("Missing a setting in backend/.env (see .env.example)");
+    throw new Error("Missing a setting in backend/.env (see .env.example)");
 }
 
 // Only the Vite dev site may call this API from a browser
@@ -35,8 +37,8 @@ const PORT = 3000;
 
 // Endpoint #1: it's public, so no token check here
 app.get("/api/public/status", (req, res) => {
-  // res.json sends a JS object back as JSON with the right header
-  res.json({ station: "Carrow Deep", status: "systems online" });
+    // res.json sends a JS object back as JSON with the right header
+    res.json({ station: "Carrow Deep", status: "systems online" });
 });
 // Load the API description once at startup (the path is relative to backend/)
 const openapiSpec = YAML.parse(fs.readFileSync("openapi.yaml", "utf8"));
@@ -51,29 +53,40 @@ const checkJwt = auth({ issuerBaseURL, audience });
 app.use("/api", checkJwt);
 
 // Endpoint #2: Who am I? Any valid token works, no permissions required
-app.get("/api/me", (req,res) =>{
+app.get("/api/me", (req, res) => {
     // checkJwt verified the token and put the contents into req.auth
     const payload = req.auth?.payload;
     res.json({
         userId: payload?.sub,
         // ?? [] = if there is no permissions give back an empty list
-        permissions: payload?.permissions ?? [],
+        permissions: payload?.permissions ?? []
     });
 });
+// Endpoint #3: list log entries. With optional location filter :api/entries?location=Med%20Bay
+app.get("/api/entries", requirePermission("read:entries"), (req, res) => {
+    const location = req.query.location;
+    // Only filter if a location was given in the address
+    if (typeof location === "string") {
+        res.json(entries.filter((entry) => entry.location === location));
+        return;
+    }
+    res.json(entries);
+});
+
 
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-  // Token problems from checkJwt carry a status (401); anything else is our bug
-  if (err instanceof UnauthorizedError) {
-    res.status(err.status).json({ error: "unauthorized", message: err.message });
-    return;
-  }
-  // Unexpected error: log the details for us, send a plain message to the caller
-  console.error(err);
-  res.status(500).json({ error: "server_error" });
+    // Token problems from checkJwt carry a status (401); anything else is our bug
+    if (err instanceof UnauthorizedError) {
+        res.status(err.status).json({ error: "unauthorized", message: err.message });
+        return;
+    }
+    // Unexpected error: log the details for us, send a plain message to the caller
+    console.error(err);
+    res.status(500).json({ error: "server_error" });
 });
 // Start listening for requests
 app.listen(PORT, () => {
-  console.log(`API listening on http://localhost:${PORT}`);
+    console.log(`API listening on http://localhost:${PORT}`);
 });
