@@ -39,6 +39,7 @@ export function useApi() {
                 const body = await res.json();
                 throw new ApiRequestError(res.status,body.needs);
             }
+            return res.json();// success: hand the data back to whoever called callApi
         },
         [getAccessTokenSilently]
     );
