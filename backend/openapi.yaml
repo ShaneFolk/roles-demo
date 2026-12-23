@@ -1,60 +1,191 @@
 # Describes the Carrow Deep API in the OpenAPI format
 openapi: 3.1.0
 info:
-    title: Carrow Deep API
-    version: 0.1.0
-    description: Roles demo API for the Carrow Deep colony logbook.
+  title: Carrow Deep API
+  version: 0.2.0
+  description: Roles demo API for the Carrow Deep colony logbook.
 servers:
-    - url: http://localhost:3000
+  - url: http://localhost:3000
 paths:
-    /api/public/status:
-        get:
-            summary: "#1 Colony status (public)"
-            description: No token needed. Shows the API is up.
-            responses:
-                "200":
-                    description: The API is up.
-                    content:
-                        application/json:
-                            schema:
-                                type: object
-                                properties:
-                                    station:
-                                        type: string
-                                        example: Carrow Deep
-                                    status:
-                                        type: string
-                                        example: systems online
-    /api/me:
-        get:
-            summary: "#2 Who am I"
-            description: Any valid token. Returns the user ID and the permissions in the token.
-            # This endpoint needs the bearer token described in components
-            security:
-                - bearerAuth: []
-            responses:
-                "200":
-                    description: The caller's user ID and permissions.
-                    content:
-                        application/json:
-                            schema:
-                                type: object
-                                properties:
-                                    userId:
-                                        type: string
-                                        example: "auth0|6b27..."
-                                    permissions:
-                                        type: array
-                                        items:
-                                            type: string
-                                        example: ["read:entries"]
-                "401":
-                    description: Missing, expired or invalid token.
+  /api/public/status:
+    get:
+      summary: "#1 Colony status (public)"
+      description: No token needed. Shows the API is up.
+      responses:
+        "200":
+          description: The API is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  station:
+                    type: string
+                    example: Carrow Deep
+                  status:
+                    type: string
+                    example: systems online
+  /api/me:
+    get:
+      summary: "#2 Who am I"
+      description: Any valid token. Returns the user ID and the permissions in the token.
+      # This endpoint needs the bearer token described in components
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The caller's user ID and permissions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId:
+                    type: string
+                    example: "auth0|6b27..."
+                  permissions:
+                    type: array
+                    items:
+                      type: string
+                    example: ["read:entries"]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/entries:
+    get:
+      summary: "#3 List log entries"
+      description: Needs read:entries.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: location
+          in: query
+          required: false
+          description: Only return entries filed under this location.
+          schema:
+            $ref: "#/components/schemas/Location"
+      responses:
+        "200":
+          description: The log entries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LogEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  # OpenAPI writes path placeholders as {id}; Express writes them as :id
+  /api/entries/{id}:
+    get:
+      summary: "#4 One log entry"
+      description: Needs read:entries.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The entry's id.
+          schema:
+            type: integer
+            example: 3
+      responses:
+        "200":
+          description: The log entry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
-    securitySchemes:
-        # How protected endpoints expect the token: "Authorization: Bearer <token>"
-        bearerAuth:
-            type: http
-            scheme: bearer
-            bearerFormat: JWT
-            description: Auth0 access token for https://carrow-deep-api
+  # Shapes of data, written once and reused with $ref
+  schemas:
+    Location:
+      type: string
+      enum:
+        - Command
+        - Mess Hall
+        - Med Bay
+        - Armory
+        - Generators
+        - Mine Head
+        - Landing Pad
+        - Level 2 Upper Mine
+        - Level 3 Deep Mine
+    LogEntry:
+      type: object
+      required: [id, title, body, author, location, status, day]
+      properties:
+        id:
+          type: integer
+          example: 3
+        title:
+          type: string
+          example: New seam opened on Level 3
+        body:
+          type: string
+          example: Survey charge at 09:40. Broke into an old cavern, larger than mapped.
+        author:
+          type: string
+          example: Tamsin Delve
+        location:
+          $ref: "#/components/schemas/Location"
+        status:
+          type: string
+          enum: [draft, published]
+        day:
+          type: integer
+          minimum: 1
+          maximum: 30
+          example: 3
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        needs:
+          type: string
+  # Error answers, written once and reused with $ref
+  responses:
+    Unauthorized:
+      description: Missing, expired or invalid token.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: unauthorized
+            message: Unauthorized
+    Forbidden:
+      description: Valid token, but it lacks the permission named in "needs".
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: forbidden
+            needs: read:entries
+    NotFound:
+      description: No entry with that id.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: not_found
+  securitySchemes:
+    # How protected endpoints expect the token: "Authorization: Bearer <token>"
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Auth0 access token for https://carrow-deep-api
