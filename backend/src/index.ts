@@ -2,8 +2,10 @@
 import express from "express";
 // cors adds the headers that tell the browser which other sites may read our responses
 import cors from "cors";
-// Auth0's library that checks access tokens
-import { auth } from "express-oauth2-jwt-bearer";
+// Auth0's library that checks access tokens, plus its 401 error type
+import { auth, UnauthorizedError } from "express-oauth2-jwt-bearer";
+// Types for the error handler's parameters
+import type { NextFunction, Request, Response } from "express";
 // Node's built-in file reader
 import fs from "node:fs";
 // Turns YAML text into a JS object
@@ -57,6 +59,19 @@ app.get("/api/me", (req,res) =>{
         // ?? [] = if there is no permissions give back an empty list
         permissions: payload?.permissions ?? [],
     });
+});
+
+// Error handler: turns every error into JSON instead of Express's HTML page.
+// Express knows it's an error handler because it has FOUR parameters.
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  // Token problems from checkJwt carry a status (401); anything else is our bug
+  if (err instanceof UnauthorizedError) {
+    res.status(err.status).json({ error: "unauthorized", message: err.message });
+    return;
+  }
+  // Unexpected error: log the details for us, send a plain message to the caller
+  console.error(err);
+  res.status(500).json({ error: "server_error" });
 });
 // Start listening for requests
 app.listen(PORT, () => {
