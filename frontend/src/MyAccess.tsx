@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useApi } from "./useApi";
-
+import ApiError from "./ApiError";
 // The shape of what GET /api/me sends back
 type Me = {
     userId: string;
@@ -10,19 +10,19 @@ type Me = {
 function MyAccess() {
     const callApi = useApi();
     const [me, setMe] = useState<Me | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<unknown>(null);
 
     // ask the API who we are, once callApi is ready
     useEffect(() => {
         callApi("/api/me")
             .then((data: Me) => setMe(data))
-            .catch((err: Error) => setError(err.message));
+            .catch((err) => setError(err));
     }, [callApi]);
 
     return (
         <section>
             <h2>My access</h2>
-            {error && <p>API error: {error}</p>}
+            {error !== null && <ApiError error={error} />}
             {!me && !error && <p>Loading...</p>}
             {me && (
                 <div>

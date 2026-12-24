@@ -7,6 +7,19 @@ if (!API_URL) {
     throw new Error("Missing VITE_API_URL in frontend/.env (see .env.example)");
 }
 
+
+// An error that remembers the API.s status code and missing permissions
+export class ApiRequestError extends Error {
+    status: number;
+    needs: string | undefined;
+    
+    constructor(status: number, needs: string | undefined) {
+        super(`API answered ${status}`) // sets the normal .message 
+        this.status = status;
+        this.needs = needs;
+    }
+    
+}
 // A custom hook so any component can call useApi() and get back a function
 // that calls our API with the access token attached
 export function useApi() {
@@ -21,8 +34,12 @@ export function useApi() {
             const res = await fetch(`${API_URL}${path}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            if (!res.ok) throw new Error(`API answered ${res.status}`);
-            return res.json();
+            if (!res.ok) {
+                // Our backend always answers errors with JSON like { error, needs }
+                const body = await res.json();
+                throw new ApiRequestError(res.status,body.needs);
+            }
+            return res.json();// success: hand the data back to whoever called callApi
         },
         [getAccessTokenSilently]
     );
