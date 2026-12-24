@@ -5,7 +5,7 @@ import MyAccess from "./MyAccess";
 // Routes/Route pick which page to show
 import { NavLink, Route, Routes } from "react-router";
 import Home from "./Home";
-
+import Logbook from "./Logbook";
 function App() {
     const { isLoading, isAuthenticated, user, loginWithRedirect, logout } = useAuth0();
 
@@ -13,7 +13,8 @@ function App() {
         <main>
             <h1>Carrow Deep</h1>
             <nav>
-                <NavLink to="/">Home</NavLink> | <NavLink to="/me">My access</NavLink>
+                <NavLink to="/">Home</NavLink> | <NavLink to="/me">My access</NavLink> |{" "}
+                <NavLink to="/entries">Logbook</NavLink>
             </nav>
             {/* While Auth0 checks if we're logged in */}
             {isLoading && <p>Checking login...</p>}
@@ -38,6 +39,7 @@ function App() {
             {/* Show the page that matches the current address */}
             <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/entries" element={<Logbook />} />
                 <Route path="/me" element={<MyAccess />} />
             </Routes>
         </main>
