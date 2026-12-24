@@ -31,7 +31,8 @@ if (!issuerBaseURL || !audience || !frontendOrigin) {
 
 // Only the Vite dev site may call this API from a browser
 app.use(cors({ origin: frontendOrigin }));
-
+// Reads JSON request bodies into req.body
+app.use(express.json());
 // The API runs on port 3000. Vite uses 5173, so the two don't conflict
 const PORT = 3000;
 
