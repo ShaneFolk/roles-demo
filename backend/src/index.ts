@@ -14,6 +14,8 @@ import YAML from "yaml";
 import swaggerUi from "swagger-ui-express";
 import { requirePermission } from "./requirePermission.js";
 import { entries } from "./seed.js";
+import { locations } from "./types.js";
+import { LogEntry } from "./types.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -84,6 +86,49 @@ app.get("/api/entries/:id", requirePermission("read:entries"), (req, res) => {
     }
     res.json(entry);
 });
+
+// Next id for new entries. Only ever goes up, so deleted ids are never reused
+let nextId = entries.length + 1;
+
+// Next id for new entries. Only ever goes up, so deleted ids are never reused
+let nextId = entries.length + 1;
+
+// #5: create a draft entry
+app.post("/api/entries", requirePermission("create:entries"), (req, res) => {
+  // req.body is the JSON the client sent (or undefined if it sent none)
+  const { title, body, author, location, day } = req.body ?? {};
+
+  // Check every field. Anything wrong gets 400 Bad Request
+  if (typeof title !== "string" || title.trim() === "") {
+    res.status(400).json({ error: "bad_request", message: "title is required" });
+    return;
+  }
+  if (typeof body !== "string" || body.trim() === "") {
+    res.status(400).json({ error: "bad_request", message: "body is required" });
+    return;
+  }
+  if (typeof author !== "string" || author.trim() === "") {
+    res.status(400).json({ error: "bad_request", message: "author is required" });
+    return;
+  }
+  if (!locations.includes(location)) {
+    res.status(400).json({ error: "bad_request", message: "location is not a known location" });
+    return;
+  }
+  if (!Number.isInteger(day) || day < 1 || day > 30) {
+    res.status(400).json({ error: "bad_request", message: "day must be a whole number from 1 to 30" });
+    return;
+  }
+
+  // New entries always start as drafts. Publishing is its own step (#7)
+  const entry: LogEntry = { id: nextId, title, body, author, location, day, status: "draft" };
+  nextId = nextId + 1;
+  entries.push(entry);
+
+  // 201 Created: "it worked, and here's the new thing"
+  res.status(201).json(entry);
+});
+
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
