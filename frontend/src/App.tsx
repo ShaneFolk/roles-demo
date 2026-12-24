@@ -6,6 +6,7 @@ import MyAccess from "./MyAccess";
 import { NavLink, Route, Routes } from "react-router";
 import Home from "./Home";
 import Logbook from "./Logbook";
+import LogEntryPage from "./LogEntryPage";
 function App() {
     const { isLoading, isAuthenticated, user, loginWithRedirect, logout } = useAuth0();
 
@@ -41,6 +42,7 @@ function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/entries" element={<Logbook />} />
                 <Route path="/me" element={<MyAccess />} />
+                <Route path="/entries/:id" element={<LogEntryPage />} />
             </Routes>
         </main>
     );
