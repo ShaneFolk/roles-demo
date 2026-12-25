@@ -108,7 +108,29 @@ app.post("/api/entries", requirePermission("create:entries"), (req, res) => {
     // 201 Created: "it worked, and here's the new thing"
     res.status(201).json(entry);
 });
+// #6: edit an entry
+app.put("/api/entries/:id", requirePermission("update:entries"), (req, res) => {
+  const entry = entries.find((e) => e.id === Number(req.params.id));
+  if (!entry) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
 
+  const problem = checkEntryFields(req.body);
+  if (problem !== null) {
+    res.status(400).json({ error: "bad_request", message: problem });
+    return;
+  }
+
+  // Change the entry in place. id and status stay as they are
+  entry.title = req.body.title;
+  entry.body = req.body.body;
+  entry.author = req.body.author;
+  entry.location = req.body.location;
+  entry.day = req.body.day;
+
+  res.json(entry);
+});
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
