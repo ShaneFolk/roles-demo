@@ -145,7 +145,21 @@ app.post("/api/entries/:id/publish", requirePermission("publish:entries"), (req,
     entry.status = "published";
     res.json(entry);
 });
+// #8: delete an entry
+app.delete("/api/entries/:id", requirePermission("delete:entries"), (req, res) => {
+    // findIndex gives the position in the array, or -1 if not found
+    const index = entries.findIndex((e) => e.id === Number(req.params.id));
+    if (index === -1) {
+        res.status(404).json({ error: "not_found" });
+        return;
+    }
 
+    // splice(index, 1) removes 1 item at that position
+    entries.splice(index, 1);
+
+    // 204 No Content: "done, and there's nothing to send back"
+    res.status(204).end();
+});
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
