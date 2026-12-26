@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Carrow Deep API
-  version: 0.2.0
+  version: 0.3.0
   description: Roles demo API for the Carrow Deep colony logbook.
 servers:
   - url: http://localhost:3000
@@ -76,6 +76,30 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+    post:
+      summary: "#5 Create a draft entry"
+      description: Needs create:entries. New entries always start as drafts.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntryInput"
+      responses:
+        "201":
+          description: The new entry, with its id and status draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   # OpenAPI writes path placeholders as {id}; Express writes them as :id
   /api/entries/{id}:
     get:
@@ -84,16 +108,75 @@ paths:
       security:
         - bearerAuth: []
       parameters:
-        - name: id
-          in: path
-          required: true
-          description: The entry's id.
-          schema:
-            type: integer
-            example: 3
+        - $ref: "#/components/parameters/EntryId"
       responses:
         "200":
           description: The log entry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      summary: "#6 Edit an entry"
+      description: Needs update:entries. Send every field; id and status do not change.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/EntryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntryInput"
+      responses:
+        "200":
+          description: The edited entry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      summary: "#8 Delete an entry"
+      description: Needs delete:entries (Admin only).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/EntryId"
+      responses:
+        "204":
+          description: Deleted. No body.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/entries/{id}/publish:
+    post:
+      summary: "#7 Publish an entry"
+      description: Needs publish:entries. Sets status to published.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/EntryId"
+      responses:
+        "200":
+          description: The published entry.
           content:
             application/json:
               schema:
@@ -145,6 +228,27 @@ components:
           minimum: 1
           maximum: 30
           example: 3
+    # What a client sends to create or edit an entry (no id, no status)
+    EntryInput:
+      type: object
+      required: [title, body, author, location, day]
+      properties:
+        title:
+          type: string
+          example: Shift report
+        body:
+          type: string
+          example: Quota met on Level 2.
+        author:
+          type: string
+          example: Bram Coalby
+        location:
+          $ref: "#/components/schemas/Location"
+        day:
+          type: integer
+          minimum: 1
+          maximum: 30
+          example: 5
     Error:
       type: object
       properties:
@@ -154,8 +258,27 @@ components:
           type: string
         needs:
           type: string
+  # Path parameters used by several endpoints
+  parameters:
+    EntryId:
+      name: id
+      in: path
+      required: true
+      description: The entry's id.
+      schema:
+        type: integer
+        example: 3
   # Error answers, written once and reused with $ref
   responses:
+    BadRequest:
+      description: The body is missing a field or has a wrong value. "message" says which.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: bad_request
+            message: title is required
     Unauthorized:
       description: Missing, expired or invalid token.
       content:
