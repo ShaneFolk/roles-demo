@@ -7,6 +7,10 @@ import { NavLink, Route, Routes } from "react-router";
 import Home from "./Home";
 import Logbook from "./Logbook";
 import LogEntryPage from "./LogEntryPage";
+import NewEntry from "./NewEntry";
+import EditEntry from "./EditEntry";
+import PublishEntry from "./PublishEntry";
+import DeleteEntry from "./DeleteEntry";
 function App() {
     const { isLoading, isAuthenticated, user, loginWithRedirect, logout } = useAuth0();
 
@@ -15,7 +19,8 @@ function App() {
             <h1>Carrow Deep</h1>
             <nav>
                 <NavLink to="/">Home</NavLink> | <NavLink to="/me">My access</NavLink> |{" "}
-                <NavLink to="/entries">Logbook</NavLink>
+                <NavLink to="/entries">Logbook</NavLink> |{" "}
+                <NavLink to="/entries/new">New entry</NavLink>
             </nav>
             {/* While Auth0 checks if we're logged in */}
             {isLoading && <p>Checking login...</p>}
@@ -43,6 +48,10 @@ function App() {
                 <Route path="/entries" element={<Logbook />} />
                 <Route path="/me" element={<MyAccess />} />
                 <Route path="/entries/:id" element={<LogEntryPage />} />
+                <Route path="/entries/new" element={<NewEntry />} />
+                <Route path="/entries/:id/edit" element={<EditEntry />} />
+                <Route path="/entries/:id/publish" element={<PublishEntry />} />
+                <Route path="/entries/:id/delete" element={<DeleteEntry />} />
             </Routes>
         </main>
     );

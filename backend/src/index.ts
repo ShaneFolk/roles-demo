@@ -14,6 +14,9 @@ import YAML from "yaml";
 import swaggerUi from "swagger-ui-express";
 import { requirePermission } from "./requirePermission.js";
 import { entries } from "./seed.js";
+import { locations } from "./types.js";
+import type { LogEntry } from "./types.js";
+import { checkEntryFields } from "./checkEntryFields.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -31,7 +34,8 @@ if (!issuerBaseURL || !audience || !frontendOrigin) {
 
 // Only the Vite dev site may call this API from a browser
 app.use(cors({ origin: frontendOrigin }));
-
+// Reads JSON request bodies into req.body
+app.use(express.json());
 // The API runs on port 3000. Vite uses 5173, so the two don't conflict
 const PORT = 3000;
 
@@ -82,6 +86,79 @@ app.get("/api/entries/:id", requirePermission("read:entries"), (req, res) => {
         return;
     }
     res.json(entry);
+});
+
+// Next id for new entries. Only ever goes up, so deleted ids are never reused
+let nextId = entries.length + 1;
+
+// #5: create a draft entry
+app.post("/api/entries", requirePermission("create:entries"), (req, res) => {
+    const problem = checkEntryFields(req.body);
+    if (problem !== null) {
+        res.status(400).json({ error: "bad_request", message: problem });
+        return;
+    }
+    const { title, body, author, location, day } = req.body;
+
+    // New entries always start as drafts. Publishing is its own step (#7)
+    const entry: LogEntry = { id: nextId, title, body, author, location, day, status: "draft" };
+    nextId = nextId + 1;
+    entries.push(entry);
+
+    // 201 Created: "it worked, and here's the new thing"
+    res.status(201).json(entry);
+});
+// #6: edit an entry
+app.put("/api/entries/:id", requirePermission("update:entries"), (req, res) => {
+    const entry = entries.find((e) => e.id === Number(req.params.id));
+    if (!entry) {
+        res.status(404).json({ error: "not_found" });
+        return;
+    }
+
+    const problem = checkEntryFields(req.body);
+    if (problem !== null) {
+        res.status(400).json({ error: "bad_request", message: problem });
+        return;
+    }
+
+    // Change the entry in place. id and status stay as they are
+    entry.title = req.body.title;
+    entry.body = req.body.body;
+    entry.author = req.body.author;
+    entry.location = req.body.location;
+    entry.day = req.body.day;
+
+    res.json(entry);
+});
+
+// #7: publish a draft to the official log
+app.post("/api/entries/:id/publish", requirePermission("publish:entries"), (req, res) => {
+    const entry = entries.find((e) => e.id === Number(req.params.id));
+    if (!entry) {
+        res.status(404).json({ error: "not_found" });
+        return;
+    }
+
+    // The only route that can change status.
+    // Publishing something already published just leaves it published
+    entry.status = "published";
+    res.json(entry);
+});
+// #8: delete an entry
+app.delete("/api/entries/:id", requirePermission("delete:entries"), (req, res) => {
+    // findIndex gives the position in the array, or -1 if not found
+    const index = entries.findIndex((e) => e.id === Number(req.params.id));
+    if (index === -1) {
+        res.status(404).json({ error: "not_found" });
+        return;
+    }
+
+    // splice(index, 1) removes 1 item at that position
+    entries.splice(index, 1);
+
+    // 204 No Content: "done, and there's nothing to send back"
+    res.status(204).end();
 });
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
