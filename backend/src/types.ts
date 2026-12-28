@@ -17,3 +17,13 @@ export type LogEntry = {
   status: "draft" | "published";
   day: number; // Day 1 to Day 30
 };
+// One line in the audit log: who tried what, and what happened
+export type AuditEntry = {
+  id: number;
+  at: string;             // when, like "2026-12-28T20:15:00.000Z"
+  userId: string;         // the token's "sub", like "auth0|6b27..."
+  method: string;         // "POST", "DELETE", ...
+  path: string;           // "/api/entries/5"
+  status: number;         // the code the API answered: 201, 403, ...
+  entryId: number | null; // which entry it touched, if any (for #9 later)
+};
