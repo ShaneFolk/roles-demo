@@ -8,6 +8,7 @@ import Home from "./Home";
 import Logbook from "./Logbook";
 import LogEntryPage from "./LogEntryPage";
 import NewEntry from "./NewEntry";
+import EditEntry from "./EditEntry";
 function App() {
     const { isLoading, isAuthenticated, user, loginWithRedirect, logout } = useAuth0();
 
@@ -45,6 +46,7 @@ function App() {
                 <Route path="/me" element={<MyAccess />} />
                 <Route path="/entries/:id" element={<LogEntryPage />} />
                 <Route path="/entries/new" element={<NewEntry />} />
+                <Route path="/entries/:id/edit" element={<EditEntry />} />
             </Routes>
         </main>
     );
