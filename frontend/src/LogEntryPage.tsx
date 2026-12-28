@@ -32,6 +32,10 @@ function LogEntryPage() {
                     </p>
                     <p>{entry.body}</p>
                     <NavLink to={`/entries/${entry.id}/edit`}>Edit</NavLink>
+                    {" | "}
+                    <NavLink to={`/entries/${entry.id}/publish`}>Publish</NavLink>
+                    {" | "}
+                    <NavLink to={`/entries/${entry.id}/delete`}>Delete</NavLink>
                 </article>
             )}
         </section>
