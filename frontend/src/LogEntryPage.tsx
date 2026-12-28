@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { NavLink, useParams } from "react-router";
 import { useApi } from "./useApi";
 import ApiError from "./ApiError";
 import type { LogEntry } from "./types";
@@ -31,6 +31,7 @@ function LogEntryPage() {
                         Day {entry.day} · {entry.location} · {entry.author} · {entry.status}
                     </p>
                     <p>{entry.body}</p>
+                    <NavLink to={`/entries/${entry.id}/edit`}>Edit</NavLink>
                 </article>
             )}
         </section>
