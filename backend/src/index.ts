@@ -176,7 +176,32 @@ app.get("/api/entries/:id/history", requirePermission("read:audit-logs"), (req, 
     // filter keeps every line whose entryId matches. It already makes a new array
     res.json(auditEntries.filter((line) => line.entryId === id));
 });
+// Turns one value into a safe CSV cell
+function csvCell(value: string | number | null): string {
+  const text = value === null ? "" : String(value);
+  // Wrap every cell in quotes, and double any quotes inside,
+  // so a comma or quote in the data can't break the columns
+  return `"${text.replaceAll('"', '""')}"`;
+}
 
+// #12: download the whole audit log as a CSV file
+app.get("/api/audit-logs/export", requirePermission("export:audit-logs"), (_req, res) => {
+  const header = "id,at,userId,method,path,status,entryId";
+
+  // One text line per audit entry, cells joined by commas
+  const rows = auditEntries.map((line) =>
+    [line.id, line.at, line.userId, line.method, line.path, line.status, line.entryId]
+      .map(csvCell)
+      .join(",")
+  );
+
+  // The header first, then every row, one per line
+  const csv = [header, ...rows].join("\n");
+
+  res.type("text/csv");              // "this is CSV, not JSON"
+  res.attachment("audit-log.csv");   // "download it, and call it audit-log.csv"
+  res.send(csv);
+});
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
