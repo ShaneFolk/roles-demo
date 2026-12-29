@@ -11,6 +11,8 @@ import NewEntry from "./NewEntry";
 import EditEntry from "./EditEntry";
 import PublishEntry from "./PublishEntry";
 import DeleteEntry from "./DeleteEntry";
+import AuditLog from "./AuditLog";
+import EntryHistory from "./EntryHistory";
 function App() {
     const { isLoading, isAuthenticated, user, loginWithRedirect, logout } = useAuth0();
 
@@ -20,7 +22,8 @@ function App() {
             <nav>
                 <NavLink to="/">Home</NavLink> | <NavLink to="/me">My access</NavLink> |{" "}
                 <NavLink to="/entries">Logbook</NavLink> |{" "}
-                <NavLink to="/entries/new">New entry</NavLink>
+                <NavLink to="/entries/new">New entry</NavLink>|{" "}
+                <NavLink to="/audit-logs">Audit log</NavLink>
             </nav>
             {/* While Auth0 checks if we're logged in */}
             {isLoading && <p>Checking login...</p>}
@@ -52,6 +55,8 @@ function App() {
                 <Route path="/entries/:id/edit" element={<EditEntry />} />
                 <Route path="/entries/:id/publish" element={<PublishEntry />} />
                 <Route path="/entries/:id/delete" element={<DeleteEntry />} />
+                <Route path="/audit-logs" element={<AuditLog />} />
+                <Route path="/entries/:id/history" element={<EntryHistory />} />
             </Routes>
         </main>
     );
