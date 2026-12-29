@@ -170,6 +170,13 @@ app.get("/api/audit-logs", requirePermission("read:audit-logs"), (_req, res) => 
     // reverse() flips the array it's called on, so flip a copy, not the real log
     res.json([...auditEntries].reverse());
 });
+// #9: every recorded change and denied request for one entry, oldest first
+app.get("/api/entries/:id/history", requirePermission("read:audit-logs"), (req, res) => {
+    const id = Number(req.params.id);
+    // filter keeps every line whose entryId matches. It already makes a new array
+    res.json(auditEntries.filter((line) => line.entryId === id));
+});
+
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
