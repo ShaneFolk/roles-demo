@@ -17,6 +17,7 @@ import { entries } from "./seed.js";
 import { locations } from "./types.js";
 import type { LogEntry } from "./types.js";
 import { checkEntryFields } from "./checkEntryFields.js";
+import { auditLog } from "./auditLog.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -55,6 +56,9 @@ const checkJwt = auth({ issuerBaseURL, audience });
 
 // Every /api route defined BELOW this line needs a valid token
 app.use("/api", checkJwt);
+
+// Record writes and 403s (after checkJwt, so we know who the user is)
+app.use("/api", auditLog);
 
 // Endpoint #2: Who am I? Any valid token works, no permissions required
 app.get("/api/me", (req, res) => {
