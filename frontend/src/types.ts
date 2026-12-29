@@ -15,3 +15,13 @@ export type LogEntry = {
   status: "draft" | "published";
   day: number;
 };
+
+export type AuditEntry = {
+  id: number;
+  at: string;
+  userId: string;
+  method: string;
+  path: string;
+  status: number;
+  entryId: number | null;
+};
