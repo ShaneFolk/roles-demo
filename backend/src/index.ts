@@ -17,7 +17,7 @@ import { entries } from "./seed.js";
 import { locations } from "./types.js";
 import type { LogEntry } from "./types.js";
 import { checkEntryFields } from "./checkEntryFields.js";
-import { auditLog } from "./auditLog.js";
+import { auditEntries, auditLog } from "./auditLog.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -163,6 +163,11 @@ app.delete("/api/entries/:id", requirePermission("delete:entries"), (req, res) =
 
     // 204 No Content: "done, and there's nothing to send back"
     res.status(204).end();
+});
+// #11: every recorded write and denied request, newest first
+app.get("/api/audit-logs", requirePermission("read:audit-logs"), (_req, res) => {
+    // reverse() flips the array it's called on, so flip a copy, not the real log
+    res.json([...auditEntries].reverse());
 });
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
