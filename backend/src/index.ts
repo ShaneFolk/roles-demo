@@ -17,6 +17,7 @@ import { entries } from "./seed.js";
 import { locations } from "./types.js";
 import type { LogEntry } from "./types.js";
 import { checkEntryFields } from "./checkEntryFields.js";
+import { auditEntries, auditLog } from "./auditLog.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -55,6 +56,9 @@ const checkJwt = auth({ issuerBaseURL, audience });
 
 // Every /api route defined BELOW this line needs a valid token
 app.use("/api", checkJwt);
+
+// Record writes and 403s (after checkJwt, so we know who the user is)
+app.use("/api", auditLog);
 
 // Endpoint #2: Who am I? Any valid token works, no permissions required
 app.get("/api/me", (req, res) => {
@@ -104,7 +108,8 @@ app.post("/api/entries", requirePermission("create:entries"), (req, res) => {
     const entry: LogEntry = { id: nextId, title, body, author, location, day, status: "draft" };
     nextId = nextId + 1;
     entries.push(entry);
-
+    // Tell the audit log which entry this created (the path has no id)
+    res.locals.entryId = entry.id;
     // 201 Created: "it worked, and here's the new thing"
     res.status(201).json(entry);
 });
@@ -159,6 +164,43 @@ app.delete("/api/entries/:id", requirePermission("delete:entries"), (req, res) =
 
     // 204 No Content: "done, and there's nothing to send back"
     res.status(204).end();
+});
+// #11: every recorded write and denied request, newest first
+app.get("/api/audit-logs", requirePermission("read:audit-logs"), (_req, res) => {
+    // reverse() flips the array it's called on, so flip a copy, not the real log
+    res.json([...auditEntries].reverse());
+});
+// #9: every recorded change and denied request for one entry, oldest first
+app.get("/api/entries/:id/history", requirePermission("read:audit-logs"), (req, res) => {
+    const id = Number(req.params.id);
+    // filter keeps every line whose entryId matches. It already makes a new array
+    res.json(auditEntries.filter((line) => line.entryId === id));
+});
+// Turns one value into a safe CSV cell
+function csvCell(value: string | number | null): string {
+  const text = value === null ? "" : String(value);
+  // Wrap every cell in quotes, and double any quotes inside,
+  // so a comma or quote in the data can't break the columns
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+// #12: download the whole audit log as a CSV file
+app.get("/api/audit-logs/export", requirePermission("export:audit-logs"), (_req, res) => {
+  const header = "id,at,userId,method,path,status,entryId";
+
+  // One text line per audit entry, cells joined by commas
+  const rows = auditEntries.map((line) =>
+    [line.id, line.at, line.userId, line.method, line.path, line.status, line.entryId]
+      .map(csvCell)
+      .join(",")
+  );
+
+  // The header first, then every row, one per line
+  const csv = [header, ...rows].join("\n");
+
+  res.type("text/csv");              // "this is CSV, not JSON"
+  res.attachment("audit-log.csv");   // "download it, and call it audit-log.csv"
+  res.send(csv);
 });
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.

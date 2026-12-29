@@ -54,3 +54,34 @@ export function useApi() {
         [getAccessTokenSilently]
     );
 }
+
+// A second hook for endpoints that send a file, not JSON (like #12's CSV)
+export function useDownload() {
+  const { getAccessTokenSilently } = useAuth0();
+  return useCallback(
+    async (path: string, filename: string) => {
+      const token = await getAccessTokenSilently();
+      const res = await fetch(`${API_URL}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        // Errors still come back as JSON, like { error, needs }
+        const errorBody = await res.json();
+        throw new ApiRequestError(res.status, errorBody.needs);
+      }
+
+      // Read the answer as a file (a "blob") instead of as JSON
+      const blob = await res.blob();
+      // Give that file a temporary address inside the browser
+      const url = URL.createObjectURL(blob);
+
+      // Make an invisible link to it, click it from code, then clean up
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
+    },
+    [getAccessTokenSilently]
+  );
+}

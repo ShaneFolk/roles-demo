@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Carrow Deep API
-  version: 0.3.0
+  version: 0.4.0
   description: Roles demo API for the Carrow Deep colony logbook.
 servers:
   - url: http://localhost:3000
@@ -187,6 +187,74 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /api/entries/{id}/history:
+    get:
+      summary: "#9 History of one entry"
+      description: >-
+        Needs read:audit-logs. Every recorded write and denied request for this
+        entry, oldest first. Works for deleted entries too, so there is no 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/EntryId"
+      responses:
+        "200":
+          description: The entry's audit lines (empty if none).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/audit-logs:
+    get:
+      summary: "#11 Audit log"
+      description: Needs read:audit-logs. Every write and every 403, newest first.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: All audit lines.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditEntry"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/audit-logs/export:
+    get:
+      summary: "#12 Export the audit log as CSV"
+      description: Needs export:audit-logs. Downloads audit-log.csv.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The audit log as a CSV file, one line per audit entry.
+          headers:
+            Content-Disposition:
+              description: Tells the browser to download the file.
+              schema:
+                type: string
+                example: attachment; filename="audit-log.csv"
+          content:
+            text/csv:
+              schema:
+                type: string
+                example: |
+                  id,at,userId,method,path,status,entryId
+                  "1","2026-12-29T17:50:00.000Z","auth0|6b27...","DELETE","/api/entries/3","403","3"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   # Shapes of data, written once and reused with $ref
   schemas:
@@ -249,6 +317,33 @@ components:
           minimum: 1
           maximum: 30
           example: 5
+    # One line in the audit log: who tried what, and what happened
+    AuditEntry:
+      type: object
+      required: [id, at, userId, method, path, status, entryId]
+      properties:
+        id:
+          type: integer
+          example: 1
+        at:
+          type: string
+          format: date-time
+          example: "2026-12-29T17:50:00.000Z"
+        userId:
+          type: string
+          example: "auth0|6b27..."
+        method:
+          type: string
+          example: DELETE
+        path:
+          type: string
+          example: /api/entries/3
+        status:
+          type: integer
+          example: 403
+        entryId:
+          type: [integer, "null"]
+          example: 3
     Error:
       type: object
       properties:
