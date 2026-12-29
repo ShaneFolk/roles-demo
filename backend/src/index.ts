@@ -108,7 +108,8 @@ app.post("/api/entries", requirePermission("create:entries"), (req, res) => {
     const entry: LogEntry = { id: nextId, title, body, author, location, day, status: "draft" };
     nextId = nextId + 1;
     entries.push(entry);
-
+    // Tell the audit log which entry this created (the path has no id)
+    res.locals.entryId = entry.id;
     // 201 Created: "it worked, and here's the new thing"
     res.status(201).json(entry);
 });

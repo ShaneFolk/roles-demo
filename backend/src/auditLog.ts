@@ -20,7 +20,9 @@ export function auditLog(req: Request, res: Response, next: NextFunction) {
 
         // "/api/entries/5/publish" splits into ["", "api", "entries", "5", "publish"]
         const parts = path.split("/");
-        const entryId = parts[2] === "entries" && parts[3] ? Number(parts[3]) : null;
+        // A route can name the entry in res.locals; otherwise read it from the path
+        const entryIdFromPath = parts[2] === "entries" && parts[3] ? Number(parts[3]) : null;
+        const entryId = res.locals.entryId ?? entryIdFromPath;
 
         auditEntries.push({
             id: nextAuditId,
