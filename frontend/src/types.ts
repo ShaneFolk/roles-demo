@@ -25,3 +25,10 @@ export type AuditEntry = {
   status: number;
   entryId: number | null;
 };
+// Same shape as GET /api/reports/summary
+export type ReportSummary = {
+  total: number;
+  byLocation: Record<string, number>;
+  byStatus: Record<string, number>;
+  byAuthor: Record<string, number>;
+};
