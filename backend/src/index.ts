@@ -18,6 +18,7 @@ import { locations } from "./types.js";
 import type { LogEntry } from "./types.js";
 import { checkEntryFields } from "./checkEntryFields.js";
 import { auditEntries, auditLog } from "./auditLog.js";
+import { checkSettingsFields } from "./checkSettingsFields.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -226,6 +227,22 @@ app.get("/api/reports/summary", requirePermission("read:reports"), (_req, res) =
 // #15: show the colony settings
 app.get("/api/settings", requirePermission("read:settings"), (_req, res) => {
     res.json(settings);
+});
+// #16: change the colony settings (Admin only)
+app.put("/api/settings", requirePermission("update:settings"), (req, res) => {
+  const problem = checkSettingsFields(req.body);
+  if (problem !== null) {
+    res.status(400).json({ error: "bad_request", message: problem });
+    return;
+  }
+
+  // Change the one settings object in place
+  settings.colonyName = req.body.colonyName;
+  settings.currentDay = req.body.currentDay;
+  settings.oreQuota = req.body.oreQuota;
+  settings.maxEntryLength = req.body.maxEntryLength;
+
+  res.json(settings);
 });
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
