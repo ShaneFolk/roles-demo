@@ -27,3 +27,10 @@ export type AuditEntry = {
   status: number;         // the code the API answered: 201, 403, ...
   entryId: number | null; // which entry it touched, if any (for #9 later)
 };
+// The colony's settings. There is only ever one of these
+export type Settings = {
+  colonyName: string;
+  currentDay: number;      // 1 to 30
+  oreQuota: number;        // tonnes per day
+  maxEntryLength: number;  // the most characters an entry's body may have
+};
