@@ -15,6 +15,8 @@ import AuditLog from "./AuditLog";
 import EntryHistory from "./EntryHistory";
 import ExportAuditLog from "./ExportAuditLog";
 import Reports from "./Reports";
+import SettingsPage from "./SettingsPage";
+import EditSettings from "./EditSettings";
 function App() {
     const { isLoading, isAuthenticated, user, loginWithRedirect, logout } = useAuth0();
 
@@ -22,12 +24,14 @@ function App() {
         <main>
             <h1>Carrow Deep</h1>
             <nav>
-                <NavLink to="/">Home</NavLink> | <NavLink to="/me">My access</NavLink> |{" "}
+                <NavLink to="/">Home</NavLink> |{" "}
+                 <NavLink to="/me">My access</NavLink> |{" "}
                 <NavLink to="/entries">Logbook</NavLink> |{" "}
                 <NavLink to="/entries/new">New entry</NavLink>|{" "}
                 <NavLink to="/audit-logs">Audit log</NavLink>|{" "}
                 <NavLink to="/audit-logs/export">Export</NavLink>|{" "}
-                <NavLink to="/reports">Reports</NavLink>
+                <NavLink to="/reports">Reports</NavLink>|{" "}
+                <NavLink to="/settings">Settings</NavLink>
             </nav>
             {/* While Auth0 checks if we're logged in */}
             {isLoading && <p>Checking login...</p>}
@@ -63,6 +67,8 @@ function App() {
                 <Route path="/entries/:id/history" element={<EntryHistory />} />
                 <Route path="/audit-logs/export" element={<ExportAuditLog />} />
                 <Route path="/reports" element={<Reports />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/settings/edit" element={<EditSettings />} />
             </Routes>
         </main>
     );
