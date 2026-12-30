@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Carrow Deep API
-  version: 0.4.0
+  version: 0.5.0
   description: Roles demo API for the Carrow Deep colony logbook.
 servers:
   - url: http://localhost:3000
@@ -255,6 +255,66 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/reports/summary:
+    get:
+      summary: "#10 Entry report"
+      description: Needs read:reports. Counts entries by location, status and author.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The counts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/settings:
+    get:
+      summary: "#15 Colony settings"
+      description: Needs read:settings.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The current settings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      summary: "#16 Change colony settings"
+      description: >-
+        Needs update:settings (Admin only). Send every field. A new
+        maxEntryLength applies to the next entry created or edited.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Settings"
+      responses:
+        "200":
+          description: The settings after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   # Shapes of data, written once and reused with $ref
   schemas:
@@ -344,6 +404,59 @@ components:
         entryId:
           type: [integer, "null"]
           example: 3
+    # Counts of entries; each key is a value of that field
+    ReportSummary:
+      type: object
+      required: [total, byLocation, byStatus, byAuthor]
+      properties:
+        total:
+          type: integer
+          example: 4
+        byLocation:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            Command: 1
+            Level 3 Deep Mine: 2
+        byStatus:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            published: 3
+            draft: 1
+        byAuthor:
+          type: object
+          additionalProperties:
+            type: integer
+          example:
+            Edda Rusk: 1
+            Oren Pike: 1
+    # The colony's one set of settings
+    Settings:
+      type: object
+      required: [colonyName, currentDay, oreQuota, maxEntryLength]
+      properties:
+        colonyName:
+          type: string
+          example: Carrow Deep
+        currentDay:
+          type: integer
+          minimum: 1
+          maximum: 30
+          example: 4
+        oreQuota:
+          type: integer
+          minimum: 0
+          description: Tonnes per day.
+          example: 1200
+        maxEntryLength:
+          type: integer
+          minimum: 100
+          maximum: 5000
+          description: The most characters an entry's body may have.
+          example: 1000
     Error:
       type: object
       properties:
