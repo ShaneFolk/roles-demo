@@ -32,3 +32,11 @@ export type ReportSummary = {
   byStatus: Record<string, number>;
   byAuthor: Record<string, number>;
 };
+
+// Same shape as GET /api/settings
+export type Settings = {
+  colonyName: string;
+  currentDay: number;
+  oreQuota: number;
+  maxEntryLength: number;
+};
