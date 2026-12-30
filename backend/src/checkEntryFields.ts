@@ -1,5 +1,5 @@
 import { locations } from "./types.js";
-
+import { settings } from "./seed.js";
 // Checks the fields a client sends for an entry.
 // Returns an error message, or null if everything is fine.
 export function checkEntryFields(input: any): string | null {
@@ -8,6 +8,10 @@ export function checkEntryFields(input: any): string | null {
   }
   if (typeof input.body !== "string" || input.body.trim() === "") {
     return "body is required";
+  }
+    // The Admin decides how long an entry may be (#16)
+  if (input.body.length > settings.maxEntryLength) {
+    return `body can be at most ${settings.maxEntryLength} characters`;
   }
   if (typeof input.author !== "string" || input.author.trim() === "") {
     return "author is required";

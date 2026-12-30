@@ -13,11 +13,12 @@ import YAML from "yaml";
 // Serves the interactive API docs page
 import swaggerUi from "swagger-ui-express";
 import { requirePermission } from "./requirePermission.js";
-import { entries } from "./seed.js";
+import { entries, settings } from "./seed.js";
 import { locations } from "./types.js";
 import type { LogEntry } from "./types.js";
 import { checkEntryFields } from "./checkEntryFields.js";
 import { auditEntries, auditLog } from "./auditLog.js";
+import { checkSettingsFields } from "./checkSettingsFields.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -178,29 +179,70 @@ app.get("/api/entries/:id/history", requirePermission("read:audit-logs"), (req, 
 });
 // Turns one value into a safe CSV cell
 function csvCell(value: string | number | null): string {
-  const text = value === null ? "" : String(value);
-  // Wrap every cell in quotes, and double any quotes inside,
-  // so a comma or quote in the data can't break the columns
-  return `"${text.replaceAll('"', '""')}"`;
+    const text = value === null ? "" : String(value);
+    // Wrap every cell in quotes, and double any quotes inside,
+    // so a comma or quote in the data can't break the columns
+    return `"${text.replaceAll('"', '""')}"`;
 }
 
 // #12: download the whole audit log as a CSV file
 app.get("/api/audit-logs/export", requirePermission("export:audit-logs"), (_req, res) => {
-  const header = "id,at,userId,method,path,status,entryId";
+    const header = "id,at,userId,method,path,status,entryId";
 
-  // One text line per audit entry, cells joined by commas
-  const rows = auditEntries.map((line) =>
-    [line.id, line.at, line.userId, line.method, line.path, line.status, line.entryId]
-      .map(csvCell)
-      .join(",")
-  );
+    // One text line per audit entry, cells joined by commas
+    const rows = auditEntries.map((line) =>
+        [line.id, line.at, line.userId, line.method, line.path, line.status, line.entryId]
+            .map(csvCell)
+            .join(",")
+    );
 
-  // The header first, then every row, one per line
-  const csv = [header, ...rows].join("\n");
+    // The header first, then every row, one per line
+    const csv = [header, ...rows].join("\n");
 
-  res.type("text/csv");              // "this is CSV, not JSON"
-  res.attachment("audit-log.csv");   // "download it, and call it audit-log.csv"
-  res.send(csv);
+    res.type("text/csv"); // "this is CSV, not JSON"
+    res.attachment("audit-log.csv"); // "download it, and call it audit-log.csv"
+    res.send(csv);
+});
+// Counts how many entries share each value of one field.
+// Like { "Command": 1, "Level 3 Deep Mine": 2 }
+function countBy(field: "location" | "status" | "author") {
+    const counts: Record<string, number> = {};
+    for (const entry of entries) {
+        const key = entry[field];
+        // First time we see this value: start at 0, then add 1
+        counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
+}
+
+// #10: entry counts by location, status and author
+app.get("/api/reports/summary", requirePermission("read:reports"), (_req, res) => {
+    res.json({
+        total: entries.length,
+        byLocation: countBy("location"),
+        byStatus: countBy("status"),
+        byAuthor: countBy("author")
+    });
+});
+// #15: show the colony settings
+app.get("/api/settings", requirePermission("read:settings"), (_req, res) => {
+    res.json(settings);
+});
+// #16: change the colony settings (Admin only)
+app.put("/api/settings", requirePermission("update:settings"), (req, res) => {
+  const problem = checkSettingsFields(req.body);
+  if (problem !== null) {
+    res.status(400).json({ error: "bad_request", message: problem });
+    return;
+  }
+
+  // Change the one settings object in place
+  settings.colonyName = req.body.colonyName;
+  settings.currentDay = req.body.currentDay;
+  settings.oreQuota = req.body.oreQuota;
+  settings.maxEntryLength = req.body.maxEntryLength;
+
+  res.json(settings);
 });
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
