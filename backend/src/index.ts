@@ -13,7 +13,7 @@ import YAML from "yaml";
 // Serves the interactive API docs page
 import swaggerUi from "swagger-ui-express";
 import { requirePermission } from "./requirePermission.js";
-import { entries } from "./seed.js";
+import { entries, settings } from "./seed.js";
 import { locations } from "./types.js";
 import type { LogEntry } from "./types.js";
 import { checkEntryFields } from "./checkEntryFields.js";
@@ -222,6 +222,10 @@ app.get("/api/reports/summary", requirePermission("read:reports"), (_req, res) =
         byStatus: countBy("status"),
         byAuthor: countBy("author")
     });
+});
+// #15: show the colony settings
+app.get("/api/settings", requirePermission("read:settings"), (_req, res) => {
+    res.json(settings);
 });
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
