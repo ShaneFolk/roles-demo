@@ -178,29 +178,50 @@ app.get("/api/entries/:id/history", requirePermission("read:audit-logs"), (req, 
 });
 // Turns one value into a safe CSV cell
 function csvCell(value: string | number | null): string {
-  const text = value === null ? "" : String(value);
-  // Wrap every cell in quotes, and double any quotes inside,
-  // so a comma or quote in the data can't break the columns
-  return `"${text.replaceAll('"', '""')}"`;
+    const text = value === null ? "" : String(value);
+    // Wrap every cell in quotes, and double any quotes inside,
+    // so a comma or quote in the data can't break the columns
+    return `"${text.replaceAll('"', '""')}"`;
 }
 
 // #12: download the whole audit log as a CSV file
 app.get("/api/audit-logs/export", requirePermission("export:audit-logs"), (_req, res) => {
-  const header = "id,at,userId,method,path,status,entryId";
+    const header = "id,at,userId,method,path,status,entryId";
 
-  // One text line per audit entry, cells joined by commas
-  const rows = auditEntries.map((line) =>
-    [line.id, line.at, line.userId, line.method, line.path, line.status, line.entryId]
-      .map(csvCell)
-      .join(",")
-  );
+    // One text line per audit entry, cells joined by commas
+    const rows = auditEntries.map((line) =>
+        [line.id, line.at, line.userId, line.method, line.path, line.status, line.entryId]
+            .map(csvCell)
+            .join(",")
+    );
 
-  // The header first, then every row, one per line
-  const csv = [header, ...rows].join("\n");
+    // The header first, then every row, one per line
+    const csv = [header, ...rows].join("\n");
 
-  res.type("text/csv");              // "this is CSV, not JSON"
-  res.attachment("audit-log.csv");   // "download it, and call it audit-log.csv"
-  res.send(csv);
+    res.type("text/csv"); // "this is CSV, not JSON"
+    res.attachment("audit-log.csv"); // "download it, and call it audit-log.csv"
+    res.send(csv);
+});
+// Counts how many entries share each value of one field.
+// Like { "Command": 1, "Level 3 Deep Mine": 2 }
+function countBy(field: "location" | "status" | "author") {
+    const counts: Record<string, number> = {};
+    for (const entry of entries) {
+        const key = entry[field];
+        // First time we see this value: start at 0, then add 1
+        counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
+}
+
+// #10: entry counts by location, status and author
+app.get("/api/reports/summary", requirePermission("read:reports"), (_req, res) => {
+    res.json({
+        total: entries.length,
+        byLocation: countBy("location"),
+        byStatus: countBy("status"),
+        byAuthor: countBy("author")
+    });
 });
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
