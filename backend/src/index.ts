@@ -27,10 +27,11 @@ app.disable("x-powered-by");
 const issuerBaseURL = process.env.AUTH0_ISSUER_BASE_URL;
 const audience = process.env.AUTH0_AUDIENCE;
 const frontendOrigin = process.env.FRONTEND_ORIGIN;
-
+const mgmtClientId = process.env.AUTH0_MGMT_CLIENT_ID;
+const mgmtClientSecret = process.env.AUTH0_MGMT_CLIENT_SECRET;
 // Fail fast: refuse to start if any setting is missing.
 // After this check, TypeScript knows all three are strings (narrowing).
-if (!issuerBaseURL || !audience || !frontendOrigin) {
+if (!issuerBaseURL || !audience || !frontendOrigin || !mgmtClientId || !mgmtClientSecret) {
     throw new Error("Missing a setting in backend/.env (see .env.example)");
 }
 
