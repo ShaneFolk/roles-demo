@@ -19,6 +19,8 @@ import type { LogEntry } from "./types.js";
 import { checkEntryFields } from "./checkEntryFields.js";
 import { auditEntries, auditLog } from "./auditLog.js";
 import { checkSettingsFields } from "./checkSettingsFields.js";
+import { managementApi } from "./auth0Management.js";
+import type { CrewMember } from "./types.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -231,19 +233,40 @@ app.get("/api/settings", requirePermission("read:settings"), (_req, res) => {
 });
 // #16: change the colony settings (Admin only)
 app.put("/api/settings", requirePermission("update:settings"), (req, res) => {
-  const problem = checkSettingsFields(req.body);
-  if (problem !== null) {
-    res.status(400).json({ error: "bad_request", message: problem });
-    return;
-  }
+    const problem = checkSettingsFields(req.body);
+    if (problem !== null) {
+        res.status(400).json({ error: "bad_request", message: problem });
+        return;
+    }
 
-  // Change the one settings object in place
-  settings.colonyName = req.body.colonyName;
-  settings.currentDay = req.body.currentDay;
-  settings.oreQuota = req.body.oreQuota;
-  settings.maxEntryLength = req.body.maxEntryLength;
+    // Change the one settings object in place
+    settings.colonyName = req.body.colonyName;
+    settings.currentDay = req.body.currentDay;
+    settings.oreQuota = req.body.oreQuota;
+    settings.maxEntryLength = req.body.maxEntryLength;
 
-  res.json(settings);
+    res.json(settings);
+});
+// #13: list the crew and their roles
+app.get("/api/users", requirePermission("read:users"), async (_req, res) => {
+    // Every user in the tenant, asking only for the fields we use
+    const users = await managementApi("/users?fields=user_id,email,name&include_fields=true");
+
+    // Each user's roles is a separate call. Promise.all runs them all at the same time
+    const crew: CrewMember[] = await Promise.all(
+        users.map(async (user: any) => {
+            // user ids contain "|", which isn't safe in a URL, so encode it
+            const roles = await managementApi(`/users/${encodeURIComponent(user.user_id)}/roles`);
+            return {
+                id: user.user_id,
+                email: user.email,
+                name: user.name,
+                roles: roles.map((role: any) => role.name) // keep just the names
+            };
+        })
+    );
+
+    res.json(crew);
 });
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
