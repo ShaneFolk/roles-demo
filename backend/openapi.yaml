@@ -2,7 +2,7 @@
 openapi: 3.1.0
 info:
   title: Carrow Deep API
-  version: 0.5.0
+  version: 0.6.0
   description: Roles demo API for the Carrow Deep colony logbook.
 servers:
   - url: http://localhost:3000
@@ -315,6 +315,86 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/users:
+    get:
+      summary: "#13 Crew roster"
+      description: >-
+        Needs read:users. Every user in the Auth0 tenant with their role names,
+        read through the Auth0 Management API.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The crew.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CrewMember"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/users/{id}/roles:
+    patch:
+      summary: "#14 Change a crew member's role"
+      description: >-
+        Needs update:user-roles (Admin only). Replaces all of the user's roles
+        with the one given, or removes them all with null. You can't change
+        your own role. The user sees the change after logging in again.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The Auth0 user id. Its "|" is sent as %7C.
+          schema:
+            type: string
+            example: "auth0|6b27..."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: [string, "null"]
+                  enum: [Viewer, Editor, Auditor, Admin, null]
+                  example: Editor
+      responses:
+        "200":
+          description: The user's roles after the change.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    example: "auth0|6b27..."
+                  roles:
+                    type: array
+                    items:
+                      type: string
+                    example: [Editor]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: No user with that id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: not_found
 components:
   # Shapes of data, written once and reused with $ref
   schemas:
@@ -457,6 +537,26 @@ components:
           maximum: 5000
           description: The most characters an entry's body may have.
           example: 1000
+    # One crew member: who they are and their role names
+    CrewMember:
+      type: object
+      required: [id, email, name, roles]
+      properties:
+        id:
+          type: string
+          example: "auth0|6b27..."
+        email:
+          type: string
+          format: email
+          example: viewer@example.com
+        name:
+          type: string
+          example: viewer@example.com
+        roles:
+          type: array
+          items:
+            type: string
+          example: [Viewer]
     Error:
       type: object
       properties:
