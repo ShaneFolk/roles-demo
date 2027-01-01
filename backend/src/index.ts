@@ -271,7 +271,7 @@ app.get("/api/users", requirePermission("read:users"), async (_req, res) => {
 });
 // #14: give a crew member one role (or none), replacing what they had
 app.patch("/api/users/:id/roles", requirePermission("update:user-roles"), async (req, res) => {
-    const userId = req.params.id;
+    const userId = String(req.params.id);
     const roleName = req.body?.role; // like "Editor", or null for no role
 
     // An Admin removing their own Admin role could lock everyone out of this page
