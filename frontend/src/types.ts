@@ -40,3 +40,11 @@ export type Settings = {
   oreQuota: number;
   maxEntryLength: number;
 };
+
+// Same shape as GET /api/users
+export type CrewMember = {
+  id: string;
+  email: string;
+  name: string;
+  roles: string[];
+};
