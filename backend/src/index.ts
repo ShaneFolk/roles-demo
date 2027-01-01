@@ -21,6 +21,7 @@ import { auditEntries, auditLog } from "./auditLog.js";
 import { checkSettingsFields } from "./checkSettingsFields.js";
 import { managementApi } from "./auth0Management.js";
 import type { CrewMember } from "./types.js";
+import { ManagementApiError } from "./auth0Management.js";
 // App is the server. We attach the routes to it below
 const app = express();
 // Don't announce "x-powered-by: Express" to everyone
@@ -267,6 +268,53 @@ app.get("/api/users", requirePermission("read:users"), async (_req, res) => {
     );
 
     res.json(crew);
+});
+// #14: give a crew member one role (or none), replacing what they had
+app.patch("/api/users/:id/roles", requirePermission("update:user-roles"), async (req, res) => {
+    const userId = req.params.id;
+    const roleName = req.body?.role; // like "Editor", or null for no role
+
+    // An Admin removing their own Admin role could lock everyone out of this page
+    if (userId === req.auth?.payload.sub) {
+        res.status(400).json({ error: "bad_request", message: "you can't change your own role" });
+        return;
+    }
+
+    // Find the role by name in Auth0's list. Only real roles (or null) are allowed
+    const allRoles = await managementApi("/roles");
+    const newRole = allRoles.find((role: any) => role.name === roleName);
+    if (roleName !== null && !newRole) {
+        res.status(400).json({
+            error: "bad_request",
+            message: "role must be Viewer, Editor, Auditor, Admin or null"
+        });
+        return;
+    }
+
+    const path = `/users/${encodeURIComponent(userId)}/roles`;
+
+    // The user's current roles. A 404 from Auth0 means there's no such user
+    let currentRoles: any[];
+    try {
+        currentRoles = await managementApi(path);
+    } catch (err) {
+        if (err instanceof ManagementApiError && err.status === 404) {
+            res.status(404).json({ error: "not_found" });
+            return;
+        }
+        throw err; // anything else is a real server problem: the error handler answers 500
+    }
+
+    // Take away every current role...
+    if (currentRoles.length > 0) {
+        await managementApi(path, "DELETE", { roles: currentRoles.map((role: any) => role.id) });
+    }
+    // ...then give the new one, unless the new role is "none"
+    if (newRole) {
+        await managementApi(path, "POST", { roles: [newRole.id] });
+    }
+
+    res.json({ id: userId, roles: newRole ? [newRole.name] : [] });
 });
 // Error handler: turns every error into JSON instead of Express's HTML page.
 // Express knows it's an error handler because it has FOUR parameters.
