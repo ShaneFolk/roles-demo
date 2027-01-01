@@ -253,21 +253,20 @@ app.get("/api/users", requirePermission("read:users"), async (_req, res) => {
     // Every user in the tenant, asking only for the fields we use
     const users = await managementApi("/users?fields=user_id,email,name&include_fields=true");
 
-    // Each user's roles is a separate call. Promise.all runs them all at the same time
-    const crew: CrewMember[] = await Promise.all(
-        users.map(async (user: any) => {
-            // user ids contain "|", which isn't safe in a URL, so encode it
-            const roles = await managementApi(`/users/${encodeURIComponent(user.user_id)}/roles`);
-            return {
-                id: user.user_id,
-                email: user.email,
-                name: user.name,
-                roles: roles.map((role: any) => role.name) // keep just the names
-            };
-        })
-    );
+   // One user at a time: Auth0 only allows a few Management API calls per second,
+  // and Promise.all fired them all at once
+  const crew: CrewMember[] = [];
+  for (const user of users) {
+    const roles = await managementApi(`/users/${encodeURIComponent(user.user_id)}/roles`);
+    crew.push({
+      id: user.user_id,
+      email: user.email,
+      name: user.name,
+      roles: roles.map((role: any) => role.name),
+    });
+  }
 
-    res.json(crew);
+  res.json(crew);
 });
 // #14: give a crew member one role (or none), replacing what they had
 app.patch("/api/users/:id/roles", requirePermission("update:user-roles"), async (req, res) => {
