@@ -34,3 +34,10 @@ export type Settings = {
   oreQuota: number;        // tonnes per day
   maxEntryLength: number;  // the most characters an entry's body may have
 };
+// One crew member as our API sends it: who they are and their role names
+export type CrewMember = {
+  id: string;      // Auth0's user id, like "auth0|6b27..."
+  email: string;
+  name: string;
+  roles: string[]; // like ["Editor"], or [] for no role
+};
